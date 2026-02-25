@@ -11,6 +11,7 @@ Uma ferramenta poderosa para edição automática de vídeos com IA
 import os
 import sys
 import glob
+import shutil
 import threading
 import json
 import time
@@ -19,6 +20,31 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from functools import wraps
+
+
+def _find_ffmpeg() -> str:
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    if local_app:
+        import glob as _g
+        pattern = os.path.join(
+            local_app, "Microsoft", "WinGet", "Packages",
+            "Gyan.FFmpeg_*", "ffmpeg-*", "bin", "ffmpeg.exe"
+        )
+        matches = _g.glob(pattern)
+        if matches:
+            return matches[0]
+    return "ffmpeg"
+
+
+FFMPEG_BIN = _find_ffmpeg()
+
+# Garante que o diretório do ffmpeg está no PATH (necessário para Whisper)
+_ffmpeg_dir = os.path.dirname(FFMPEG_BIN)
+if _ffmpeg_dir and _ffmpeg_dir not in os.environ.get("PATH", ""):
+    os.environ["PATH"] = _ffmpeg_dir + os.pathsep + os.environ.get("PATH", "")
 
 from flask import Flask, render_template, request, jsonify, abort, redirect, url_for, session
 from flask_socketio import SocketIO, emit
@@ -225,21 +251,28 @@ def is_safe_path(path: str, base_dir: Path = WORKSPACE_DIR) -> bool:
 def validate_video_path(video_path: str) -> tuple[bool, str]:
     """
     Valida se o caminho do vídeo é seguro e o arquivo existe.
-    Aceita tanto caminho completo quanto apenas nome do arquivo.
+    Aceita caminho completo, relativo ao workspace ou apenas nome do arquivo.
     Retorna (is_valid, full_path ou error_message).
     """
     if not video_path:
         return False, "Caminho do vídeo não informado"
-    
+
+    # Normaliza separadores (Windows envia barras invertidas)
+    video_path = video_path.replace("\\", "/")
+
     ws = WORKSPACE_DIR
-    
+
     # Tenta como caminho completo primeiro
     full_path = Path(video_path)
-    
-    # Se não for absoluto, assume que está no workspace
+
+    # Se não for absoluto, constrói relativo ao workspace
+    # preservando subdiretorios (ex: processados/video.mp4)
     if not full_path.is_absolute():
-        safe_name = sanitize_filename(video_path)
-        full_path = ws / safe_name
+        parts = [p for p in video_path.split("/") if p and p != ".."]
+        full_path = ws
+        for part in parts:
+            safe_part = re.sub(r'[<>:"|?*\x00-\x1f]', "", part)
+            full_path = full_path / safe_part
     
     # Verifica se é um caminho seguro (dentro do workspace)
     if not is_safe_path(str(full_path), ws):
@@ -648,7 +681,7 @@ def list_files():
                 
                 folders.append({
                     "name": item.name,
-                    "path": str(item.relative_to(ws)),
+                    "path": str(item.relative_to(ws)).replace("\\", "/"),
                     "type": "folder",
                     "items": item_count
                 })
@@ -656,7 +689,7 @@ def list_files():
                 stat = item.stat()
                 files.append({
                     "name": item.name,
-                    "path": str(item.relative_to(ws)),
+                    "path": str(item.relative_to(ws)).replace("\\", "/"),
                     "full_path": str(item),
                     "type": "video",
                     "size": stat.st_size,
@@ -992,7 +1025,7 @@ def get_thumbnail(file_path):
     try:
         # Extrai frame em 1 segundo do vídeo, redimensiona para largura 320px
         cmd = [
-            'ffmpeg',
+            FFMPEG_BIN,
             '-i', str(full_path),
             '-ss', '00:00:01',      # Pula para 1 segundo
             '-vframes', '1',         # Extrai 1 frame
@@ -1194,7 +1227,7 @@ def preview_subtitle():
         if not thumb_path.exists():
             # Gera thumbnail
             cmd = [
-                'ffmpeg', '-i', video_path, '-ss', '00:00:05', 
+                FFMPEG_BIN, '-i', video_path, '-ss', '00:00:05',
                 '-vframes', '1', '-vf', 'scale=640:-1', '-q:v', '3', '-y', str(thumb_path)
             ]
             subprocess.run(cmd, capture_output=True, check=False)
@@ -1251,7 +1284,7 @@ def preview_subtitle():
         # Melhor: Vamos usar apenas "PREVIEW" como highlight para testar, no tempo 0.
         
         cmd_burn = [
-            'ffmpeg', '-y',
+            FFMPEG_BIN, '-y',
             '-loop', '1', '-i', str(thumb_path), # Loop image input
             '-vf', f"subtitles='{ass_norm}'",
             '-t', '0.1', # Duração curta
@@ -1592,6 +1625,92 @@ def process_full():
     
     threading.Thread(target=process, daemon=True).start()
     return jsonify({"success": True, "message": "Processamento iniciado"})
+
+
+# ==================== AUTOMOTIVE PIPELINE ====================
+
+@app.route('/api/process/automotive', methods=['POST'])
+@api_login_required
+def process_automotive():
+    """Inicia o pipeline automotivo Medeiros Veículos (9:16, color grade, intro/outro)"""
+    if app_state["is_processing"]:
+        return jsonify({"success": False, "error": "Processamento em andamento"}), 400
+
+    if not app_state["selected_video"]:
+        return jsonify({"success": False, "error": "Nenhum vídeo selecionado"}), 400
+
+    data = request.json or {}
+    template       = data.get('template', 'showcase')
+    apply_silence  = data.get('apply_silence_removal', False)
+    apply_ramp     = data.get('apply_speed_ramp', False)
+    slow_duration  = float(data.get('slow_duration', 3.0))
+    slow_factor    = float(data.get('slow_factor', 0.5))
+    overlay_scale  = float(data.get('overlay_scale', 0.95))
+    wa_override    = data.get('whatsapp', '')
+    ig_override    = data.get('instagram', '')
+
+    def process():
+        video_path = app_state["selected_video"]
+        start_time = time.time()
+        try:
+            app_state["is_processing"] = True
+            emit_log(f"🚗 Iniciando pipeline '{template}' — Medeiros Veículos...", "info")
+            emit_progress("Inicializando...", 0.02)
+
+            from automotive_editor import run_automotive_pipeline, TEMPLATES
+
+            tpl_label = TEMPLATES.get(template, {}).get("label", template)
+            output_suffix = TEMPLATES.get(template, {}).get("suffix", f"_{template}")
+            output_path = get_output_path(video_path, output_suffix)
+
+            success = run_automotive_pipeline(
+                input_path=video_path,
+                output_path=output_path,
+                template=template,
+                apply_silence_removal=apply_silence,
+                apply_speed_ramp_flag=apply_ramp,
+                slow_duration=slow_duration,
+                slow_factor=slow_factor,
+                overlay_scale=overlay_scale,
+                whatsapp=wa_override,
+                instagram=ig_override,
+                log_fn=emit_log,
+                progress_fn=emit_progress,
+            )
+
+            duration = time.time() - start_time
+
+            if success:
+                emit_progress("Concluído!", 1.0)
+                emit_log(f"✅ Vídeo automotivo salvo em: {os.path.basename(output_path)}", "success")
+
+                file_size = os.path.getsize(output_path) / (1024 * 1024) if os.path.exists(output_path) else 0
+                db.add_video_history(video_path, output_path, "automotive_pipeline", True, file_size)
+                db.add_log(
+                    os.path.basename(video_path), "automotive_pipeline", "success",
+                    f"Template:{template} Silêncio:{apply_silence} Ramp:{apply_ramp}", duration
+                )
+
+                socketio.emit('process_complete', {
+                    'success': True,
+                    'output': output_path,
+                    'filename': os.path.basename(output_path)
+                })
+            else:
+                emit_log("❌ Pipeline automotivo falhou.", "error")
+                db.add_log(os.path.basename(video_path), "automotive_pipeline", "failed", "Pipeline retornou False")
+                socketio.emit('process_complete', {'success': False, 'error': 'Pipeline automotivo falhou'})
+
+        except Exception as e:
+            emit_log(f"❌ Erro: {str(e)}", "error")
+            db.add_log(os.path.basename(video_path), "automotive_pipeline", "error", str(e))
+            socketio.emit('process_complete', {'success': False, 'error': str(e)})
+        finally:
+            app_state["is_processing"] = False
+            emit_progress("Aguardando início...", 0)
+
+    threading.Thread(target=process, daemon=True).start()
+    return jsonify({"success": True, "message": "Pipeline automotivo iniciado"})
 
 
 # ==================== SOCKETIO EVENTS ====================

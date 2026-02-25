@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    EXEMPLO PRÁTICO DE FCPXML - REMOÇÃO DE SILÊNCIOS
+    ================================================
+
+    Este arquivo demonstra como representar um vídeo original de 10 minutos
+    cortado em 3 segmentos (mantendo fala, removendo silêncios).
+
+    SEGMENTOS MANTIDOS:
+    - Segmento 1: 0-25 segundos
+    - Segmento 2: 45-120 segundos
+    - Segmento 3: 150-300 segundos
+
+    CONVERSÃO PARA FCPXML:
+    - Timebase: 30/1 (30 fps)
+    - 1 segundo = 30 frames
+    - Formato: offset e duração em unidades de frames
+
+    CÁLCULOS:
+    Seg 1: start=0,    duration=25s × 30 = 750 frames
+    Seg 2: start=45s × 30 = 1350 frames, duration=75s × 30 = 2250 frames
+    Seg 3: start=150s × 30 = 4500 frames, duration=150s × 30 = 4500 frames
+-->
+
+<fcpxml version="1.9">
+    <resources>
+        <!-- Definição de framerate: 30fps, 30000/1001 para NTSC, 30/1 para progressive -->
+        <format id="r1" framerate="30/1" width="1920" height="1080"/>
+
+        <!-- Definição de taxa de amostragem de áudio: 48kHz padrão em vídeo profissional -->
+        <timecode id="tc1" rounding-method="round-half-up" rate="30/1" start-timecode="00:00:00:00"/>
+
+        <!-- Arquivo de mídia original (video de entrada com silêncios) -->
+        <media id="clip1">
+            <video format="r1" duration="18000/30" render-format="r1">
+                <asset-clip ref="file:///C:/videos/original_10min.mov"
+                           duration="18000/30" format="r1" start="0"/>
+            </video>
+            <audio lane="stereo">
+                <asset-clip ref="file:///C:/videos/original_10min.mov"
+                           duration="18000/30" src="stereo" offset="0"/>
+            </audio>
+        </media>
+    </resources>
+
+    <!-- PROJETO PRINCIPAL -->
+    <project name="Vídeo_Cortado_Silêncios" format="r1" duration="7500/30">
+
+        <!-- SEQUÊNCIA DE EDIÇÃO -->
+        <sequence format="r1" duration="7500/30" tcStart="00:00:00:00" tcFormat="NDF">
+
+            <!-- FAIXA DE VÍDEO PRINCIPAL -->
+            <spine>
+                <!-- SEGMENTO 1: 0-25 segundos (750 frames) -->
+                <clip ref="clip1" name="Seg_1_Speech"
+                      offset="0/30" duration="750/30"
+                      start="0/30" enabled="1">
+                    <timeMap>
+                        <timept value="0/1" frameDuration="1/30"/>
+                    </timeMap>
+                </clip>
+
+                <!-- TRANSIÇÃO XFADE ENTRE SEG 1 E 2 (0.08s = 2.4 frames, arredonda para 3) -->
+                <transition offset="750/30" enabled="1" duration="3/30">
+                    <effect name="Cross Dissolve">
+                        <param name="blend" value="Linear"/>
+                        <param name="duration" value="3/30"/>
+                    </effect>
+                </transition>
+
+                <!-- SEGMENTO 2: 45-120 segundos (75 seg de duração) -->
+                <!-- Start: 45s × 30 = 1350 frames, Duration: 75s × 30 = 2250 frames -->
+                <clip ref="clip1" name="Seg_2_Speech"
+                      offset="753/30" duration="2250/30"
+                      start="1350/30" enabled="1">
+                    <timeMap>
+                        <timept value="0/1" frameDuration="1/30"/>
+                    </timeMap>
+                </clip>
+
+                <!-- TRANSIÇÃO XFADE ENTRE SEG 2 E 3 (0.08s = 3 frames) -->
+                <transition offset="3003/30" enabled="1" duration="3/30">
+                    <effect name="Cross Dissolve">
+                        <param name="blend" value="Linear"/>
+                        <param name="duration" value="3/30"/>
+                    </effect>
+                </transition>
+
+                <!-- SEGMENTO 3: 150-300 segundos (150 seg de duração) -->
+                <!-- Start: 150s × 30 = 4500 frames, Duration: 150s × 30 = 4500 frames -->
+                <clip ref="clip1" name="Seg_3_Speech"
+                      offset="3006/30" duration="4500/30"
+                      start="4500/30" enabled="1">
+                    <timeMap>
+                        <timept value="0/1" frameDuration="1/30"/>
+                    </timeMap>
+                </clip>
+            </spine>
+
+            <!-- FAIXA DE ÁUDIO (ESTÉREO) -->
+            <audio lane="stereo" name="Audio Principal">
+                <!-- SEGMENTO 1 - ÁUDIO -->
+                <clip ref="clip1" name="Seg_1_Audio"
+                      offset="0/30" duration="750/30"
+                      start="0/30" src="stereo" enabled="1">
+                    <timeMap>
+                        <timept value="0/1" frameDuration="1/30"/>
+                    </timeMap>
+                </clip>
+
+                <!-- CROSSFADE DE ÁUDIO ENTRE SEG 1 E 2 (0.08s) -->
+                <transition offset="750/30" enabled="1" duration="3/30">
+                    <effect name="Cross Fade">
+                        <param name="duration" value="3/30"/>
+                        <param name="curve" value="Linear"/>
+                    </effect>
+                </transition>
+
+                <!-- SEGMENTO 2 - ÁUDIO -->
+                <clip ref="clip1" name="Seg_2_Audio"
+                      offset="753/30" duration="2250/30"
+                      start="1350/30" src="stereo" enabled="1">
+                    <timeMap>
+                        <timept value="0/1" frameDuration="1/30"/>
+                    </timeMap>
+                </clip>
+
+                <!-- CROSSFADE DE ÁUDIO ENTRE SEG 2 E 3 (0.08s) -->
+                <transition offset="3003/30" enabled="1" duration="3/30">
+                    <effect name="Cross Fade">
+                        <param name="duration" value="3/30"/>
+                        <param name="curve" value="Linear"/>
+                    </effect>
+                </transition>
+
+                <!-- SEGMENTO 3 - ÁUDIO -->
+                <clip ref="clip1" name="Seg_3_Audio"
+                      offset="3006/30" duration="4500/30"
+                      start="4500/30" src="stereo" enabled="1">
+                    <timeMap>
+                        <timept value="0/1" frameDuration="1/30"/>
+                    </timeMap>
+                </clip>
+            </audio>
+
+        </sequence>
+    </project>
+</fcpxml>

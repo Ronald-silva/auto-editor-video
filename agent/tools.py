@@ -46,22 +46,28 @@ import google.generativeai as genai
 def list_videos():
     import glob
     import os
-    
+
     current_dir = os.path.dirname(os.path.abspath(__file__))
     parent_dir = os.path.dirname(current_dir)
-    
+
     extensoes = ['*.mp4', '*.MP4', '*.mov', '*.MOV', '*.mkv', '*.MKV', '*.avi']
     arquivos = []
-    
-    old_cwd = os.getcwd()
-    try:
-        os.chdir(parent_dir)
+
+    # Buscar recursivamente apenas dentro da pasta 'upload' (melhora performance)
+    upload_dir = os.path.join(parent_dir, 'upload')
+    if os.path.isdir(upload_dir):
         for ext in extensoes:
-            arquivos.extend(glob.glob(ext))
-    finally:
-        os.chdir(old_cwd)
-        
-    return sorted(list(set(arquivos)))
+            pattern = os.path.join(upload_dir, '**', ext)
+            arquivos.extend(glob.glob(pattern, recursive=True))
+    else:
+        # Fallback: buscar a partir da raiz do projeto se 'upload' não existir
+        for ext in extensoes:
+            pattern = os.path.join(parent_dir, '**', ext)
+            arquivos.extend(glob.glob(pattern, recursive=True))
+
+    # Normalizar para caminhos relativos à raiz do projeto e usar '/' (cross-platform)
+    arquivos_rel = [os.path.relpath(f, parent_dir).replace('\\', '/') for f in arquivos]
+    return sorted(list(set(arquivos_rel)))
 
 def remove_silence_tool(video_path: str, method: str = "speech") -> str:
     import os

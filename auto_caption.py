@@ -7,6 +7,9 @@ import re
 
 import whisper
 import pysubs2
+import tempfile
+import shutil
+import uuid
 
 # Import opcional da correção ADK
 try:
@@ -177,9 +180,21 @@ def gerar_ass_capcut(segments, ass_path: str, highlight_color=None, text_color=N
 
 def queimar_legenda(video_path: str, ass_path: str, output_path: str):
     print(f"Renderizando vídeo final com ffmpeg → {output_path}")
+    # Prefira caminho relativo ao cwd para evitar parsing do filtro 'subtitles' no Windows
+    try:
+        cwd = os.getcwd()
+        rel = os.path.relpath(ass_path, cwd)
+        # se relpath não envolver referências acima do cwd, use-o
+        if not rel.startswith('..'):
+            ass_norm = rel.replace('\\', '/')
+        else:
+            # fallback para caminho absoluto escapando ':' (Windows drive)
+            ass_norm = os.path.abspath(ass_path).replace('\\', '/')
+            ass_norm = ass_norm.replace(':', '\\:')
+    except Exception:
+        ass_norm = os.path.abspath(ass_path).replace('\\', '/')
 
-    ass_norm = os.path.abspath(ass_path).replace("\\", "/")
-    
+    # Use comando robusto e deixe o subprocess levantar erro para o chamador tratar
     cmd = [
         "ffmpeg",
         "-y",
@@ -190,11 +205,7 @@ def queimar_legenda(video_path: str, ass_path: str, output_path: str):
     ]
 
     print("Comando:", " ".join(cmd))
-    try:
-        subprocess.run(cmd, check=True)
-    except subprocess.CalledProcessError as e:
-        print("Erro ao rodar ffmpeg:", e)
-        sys.exit(1)
+    subprocess.run(cmd, check=True)
 
 def regroup_words_into_segments(words, max_chars=80, max_duration=7.0, min_gap=0.5):
     """
@@ -276,8 +287,16 @@ def processar_legenda_completo(video_path, output_path, model_name="small", lang
     Se only_generate=True, para após gerar o ASS e salva JSON.
     """
     base, ext = os.path.splitext(video_path)
-    ass_path = f"{base}.ass"
+    ass_default = f"{base}.ass"
     json_path = f"{base}.json"
+
+    # Gerar um arquivo .ass temporário com nome sem espaços para evitar problemas
+    tmp_dir = os.path.dirname(base) or None
+    tmp_ass_name = f"tmp_legend_{uuid.uuid4().hex}.ass"
+    if tmp_dir:
+        tmp_ass_path = os.path.join(tmp_dir, tmp_ass_name)
+    else:
+        tmp_ass_path = os.path.join(tempfile.gettempdir(), tmp_ass_name)
 
     # 1. Transcrever
     segments = transcrever(video_path, model_name=model_name, language=language)
@@ -315,17 +334,26 @@ def processar_legenda_completo(video_path, output_path, model_name="small", lang
     # Salva JSON dos segmentos para edição futura
     salvar_segmentos_json(segments, json_path)
 
-    # 3. Gerar ASS
-    gerar_ass_capcut(segments, ass_path, highlight_color, text_color, outline_color, highlight_width, outline_width, font_name, font_size)
-    
-    if only_generate:
-        print("Apenas geração solicitada. Parando antes de queimar.")
-        return ass_path
+    # 3. Gerar ASS -> usamos arquivo temporário sem espaços
+    gerar_ass_capcut(segments, tmp_ass_path, highlight_color, text_color, outline_color, highlight_width, outline_width, font_name, font_size)
 
-    # 4. Queimar
-    queimar_legenda(video_path, ass_path, output_path)
-    
-    return output_path
+    try:
+        if only_generate:
+            # Copia para o nome padrão e retorna
+            shutil.copy(tmp_ass_path, ass_default)
+            print("Apenas geração solicitada. ASS salvo em:", ass_default)
+            return ass_default
+
+        # 4. Queimar: se falhar, a exceção propaga para o chamador
+        queimar_legenda(video_path, tmp_ass_path, output_path)
+        return output_path
+    finally:
+        # Limpeza do arquivo temporário se existir
+        try:
+            if os.path.exists(tmp_ass_path):
+                os.remove(tmp_ass_path)
+        except Exception:
+            pass
 
 
 def main():

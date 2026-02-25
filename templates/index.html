@@ -1894,7 +1894,59 @@
                     <span class="toggle-slider"></span>
                 </label>
             </div>
-            
+
+            <div class="divider"></div>
+
+            <!-- ── CONFIGURAÇÕES AUTOMOTIVAS ── -->
+            <div class="section-title" style="color: var(--accent-orange); font-size: 10px; letter-spacing: 2px; margin-bottom: 12px;">🚗 PIPELINE AUTOMOTIVO</div>
+
+            <div class="toggle-group">
+                <span class="toggle-label">Remover Silêncio</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="autoSilence" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-group" style="margin-top: 8px;">
+                <span class="toggle-label">Speed Ramp</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="autoRamp" onchange="toggleRampConfig()">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <div id="rampConfig" style="display:none; margin-top: 12px;">
+                <div class="range-container">
+                    <label class="range-label">
+                        <span>Duração câmera lenta</span>
+                        <span id="slowDurationValue">3.0s</span>
+                    </label>
+                    <input type="range" id="slowDuration" min="1" max="8" step="0.5" value="3.0"
+                        oninput="document.getElementById('slowDurationValue').textContent = parseFloat(this.value).toFixed(1) + 's'">
+                </div>
+                <div class="range-container" style="margin-top: 8px;">
+                    <label class="range-label">
+                        <span>Fator de velocidade</span>
+                        <span id="slowFactorValue">0.5x</span>
+                    </label>
+                    <input type="range" id="slowFactor" min="0.5" max="0.9" step="0.1" value="0.5"
+                        oninput="document.getElementById('slowFactorValue').textContent = parseFloat(this.value).toFixed(1) + 'x'">
+                </div>
+            </div>
+
+            <div class="config-group" style="margin-top: 12px;">
+                <label style="font-size: 11px; color: #25D366; display: block; margin-bottom: 4px;">WhatsApp</label>
+                <input type="text" id="automotiveWhatsapp" placeholder="(XX) XXXXX-XXXX"
+                    style="width: 100%; background: var(--bg-dark); border: 1px solid #25D366; border-radius: 6px; padding: 6px 8px; color: var(--text-primary); font-size: 12px; box-sizing: border-box;">
+            </div>
+
+            <div class="config-group" style="margin-top: 8px; margin-bottom: 4px;">
+                <label style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Instagram</label>
+                <input type="text" id="automotiveInstagram" placeholder="@medeirosveiculos"
+                    style="width: 100%; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; color: var(--text-primary); font-size: 12px; box-sizing: border-box;">
+            </div>
+
             <div class="divider"></div>
             
             <div class="api-status" id="apiStatus">
@@ -2039,8 +2091,66 @@
                 </div>
             </div>
             
+            <!-- Pipeline Automotivo -->
+            <div class="section-header" style="margin-top: 32px;">
+                <i data-lucide="car" class="lucide-lg" style="color: var(--accent-orange)"></i>
+                <h3 style="color: var(--accent-orange)">Pipeline Automotivo</h3>
+            </div>
+
+            <div class="action-cards">
+
+                <!-- Card: Showcase / Oferta -->
+                <div class="action-card" style="--card-accent: var(--accent-orange);">
+                    <div class="card-icon" style="background: rgba(255, 133, 0, 0.15);">
+                        <i data-lucide="car"></i>
+                    </div>
+                    <h4>Showcase</h4>
+                    <p style="font-size: 12px; line-height: 1.5;">
+                        Walkaround ou oferta.<br>
+                        Grade <strong>Teal &amp; Orange</strong> cinemático.
+                    </p>
+                    <button class="action-btn" onclick="processAutomotiveTemplate('showcase')" id="btnAutoShowcase"
+                        style="background: linear-gradient(135deg, var(--accent-orange), #cc6a00); width: 100%;">
+                        Processar
+                    </button>
+                </div>
+
+                <!-- Card: Entrega de Chaves -->
+                <div class="action-card" style="--card-accent: #FFD700;">
+                    <div class="card-icon" style="background: rgba(255, 215, 0, 0.15);">
+                        <i data-lucide="key"></i>
+                    </div>
+                    <h4>Entrega de Chaves</h4>
+                    <p style="font-size: 12px; line-height: 1.5;">
+                        Venda celebrada.<br>
+                        Grade <strong>Golden</strong> quente e emocional.
+                    </p>
+                    <button class="action-btn" onclick="processAutomotiveTemplate('entrega')" id="btnAutoEntrega"
+                        style="background: linear-gradient(135deg, #b8960c, #7a6408); width: 100%;">
+                        Processar
+                    </button>
+                </div>
+
+                <!-- Card: Chegada de Veículos -->
+                <div class="action-card" style="--card-accent: var(--accent-error);">
+                    <div class="card-icon" style="background: rgba(255, 56, 96, 0.15);">
+                        <i data-lucide="truck"></i>
+                    </div>
+                    <h4>Chegada de Veículos</h4>
+                    <p style="font-size: 12px; line-height: 1.5;">
+                        Novos veículos chegando.<br>
+                        Grade <strong>High Contrast</strong> dramático.
+                    </p>
+                    <button class="action-btn" onclick="processAutomotiveTemplate('chegada')" id="btnAutoChegada"
+                        style="background: linear-gradient(135deg, var(--accent-error), #8b0018); width: 100%;">
+                        Processar
+                    </button>
+                </div>
+
+            </div>
+
             <!-- Console -->
-            <div class="section-header">
+            <div class="section-header" style="margin-top: 32px;">
                 <i data-lucide="terminal" class="lucide-lg"></i>
                 <h3>Console de Processamento</h3>
             </div>
@@ -2269,6 +2379,7 @@
     <!-- Processing Overlay -->
     <div class="processing-overlay" id="processingOverlay">
         <div class="processing-modal">
+            <button onclick="forceCloseOverlay()" title="Fechar" style="position:absolute;top:12px;right:16px;background:rgba(255,255,255,0.1);border:none;color:#fff;font-size:20px;cursor:pointer;border-radius:50%;width:32px;height:32px;line-height:32px;text-align:center;z-index:10">✕</button>
             <div class="processing-animation" id="lottieContainer"></div>
             <h3 id="processingTitle">Processando...</h3>
             <p id="processingStatus">Aguarde enquanto processamos seu vídeo</p>
@@ -2450,10 +2561,18 @@
         }
         
         function updateButtons() {
-            const btns = ['btnCut', 'btnSubtitle', 'btnFull'];
+            const btns = ['btnCut', 'btnSubtitle', 'btnFull',
+                          'btnAutoShowcase', 'btnAutoEntrega', 'btnAutoChegada'];
             btns.forEach(id => {
-                document.getElementById(id).disabled = isProcessing;
+                const el = document.getElementById(id);
+                if (el) el.disabled = isProcessing;
             });
+        }
+
+        function toggleRampConfig() {
+            const cfg = document.getElementById('rampConfig');
+            const chk = document.getElementById('autoRamp');
+            if (cfg) cfg.style.display = chk.checked ? 'block' : 'none';
         }
         
         // ========== PROCESSING OVERLAY ==========
@@ -2486,12 +2605,24 @@
         function hideProcessingOverlay() {
             document.body.classList.remove('processing');
             document.getElementById('processingOverlay').classList.remove('active');
-            
-            // Para a animação Lottie
-            if (lottieAnimation) {
-                lottieAnimation.stop();
-            }
+            if (lottieAnimation) lottieAnimation.stop();
         }
+
+        function forceCloseOverlay() {
+            isProcessing = false;
+            hideProcessingOverlay();
+            updateButtons();
+        }
+
+        // Fecha overlay com Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') forceCloseOverlay();
+        });
+
+        // Garante que o overlay não fica preso ao carregar a página
+        window.addEventListener('load', () => {
+            forceCloseOverlay();
+        });
         
         function updateProcessingStatus(status, progress = null) {
             document.getElementById('processingStatus').textContent = status;
@@ -2912,7 +3043,9 @@
             previewFilePath = path;
             document.getElementById('previewTitle').textContent = name;
             const video = document.getElementById('previewVideo');
-            video.src = `/api/files/preview/${encodeURIComponent(path)}`;
+            // Converte barras invertidas (Windows) e codifica cada segmento separadamente
+            const safePath = path.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/');
+            video.src = `/api/files/preview/${safePath}`;
             document.getElementById('previewModal').classList.add('active');
         }
         
@@ -3616,16 +3749,16 @@
                 showNotification('Atenção', 'Selecione um vídeo primeiro!', 'error');
                 return;
             }
-            
+
             if (isProcessing) return;
-            
+
             isProcessing = true;
             updateButtons();
             showProcessingOverlay('⚡ Processo Completo', 'Iniciando pipeline de edição...');
             updateProcessingTip('💡 Este processo executa corte de silêncio + legendas automaticamente');
-            
+
             const settings = getSettings();
-            
+
             fetch('/api/process/full', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -3639,6 +3772,67 @@
                     hideProcessingOverlay();
                     showNotification('Erro', data.error, 'error');
                 }
+            });
+        }
+
+        // ========== AUTOMOTIVE PIPELINE ==========
+
+        const TEMPLATE_LABELS = {
+            showcase: '🚗 Showcase',
+            entrega:  '🔑 Entrega de Chaves',
+            chegada:  '🚚 Chegada de Veículos',
+        };
+
+        function processAutomotiveTemplate(template) {
+            if (!selectedVideo) {
+                showNotification('Atenção', 'Selecione um vídeo primeiro!', 'error');
+                return;
+            }
+
+            if (isProcessing) return;
+
+            const label = TEMPLATE_LABELS[template] || template;
+
+            isProcessing = true;
+            updateButtons();
+            showProcessingOverlay(label, 'Iniciando pipeline Medeiros Veículos...');
+            if (typeof updateProcessingTip === 'function') {
+                updateProcessingTip('💡 Aplicando color grade, convertendo para 9:16 e gerando intro/outro automaticamente');
+            }
+
+            const applyRamp = document.getElementById('autoRamp') && document.getElementById('autoRamp').checked;
+
+            const payload = {
+                template: template,
+                apply_silence_removal: !!(document.getElementById('autoSilence') && document.getElementById('autoSilence').checked),
+                apply_speed_ramp: !!applyRamp,
+                slow_duration: applyRamp ? parseFloat(document.getElementById('slowDuration').value) : 3.0,
+                slow_factor:   applyRamp ? parseFloat(document.getElementById('slowFactor').value)   : 0.5,
+                overlay_scale: 0.95,
+                whatsapp:  (document.getElementById('automotiveWhatsapp')  && document.getElementById('automotiveWhatsapp').value.trim())  || '',
+                instagram: (document.getElementById('automotiveInstagram') && document.getElementById('automotiveInstagram').value.trim()) || '',
+            };
+
+            fetch('/api/process/automotive', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) {
+                    isProcessing = false;
+                    updateButtons();
+                    hideProcessingOverlay();
+                    showNotification('Erro', data.error, 'error');
+                }
+                // Sucesso tratado pelo socket.on('process_complete')
+            })
+            .catch(() => {
+                isProcessing = false;
+                updateButtons();
+                hideProcessingOverlay();
+                showNotification('Erro', 'Falha ao contatar o servidor.', 'error');
             });
         }
     </script>

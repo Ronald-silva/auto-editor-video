@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    EXEMPLO FCPXML ALTERNATIVO - VARIAÇÕES
+    ========================================
+
+    Este arquivo demonstra FCPXML com diferentes configurações:
+    1. Versão 4K (3840x2160) com 24fps (cinema)
+    2. Versão HD (1920x1080) com 60fps (slow-motion)
+    3. Versão Mobile (1080x1920) com 30fps (vertical)
+
+    Todos com os mesmos 3 segmentos: 0-25, 45-120, 150-300 segundos
+-->
+
+<!--
+    ═════════════════════════════════════════════════════════════════
+    EXEMPLO 1: 4K CINEMA (3840×2160 @ 24fps)
+    ═════════════════════════════════════════════════════════════════
+
+    Conversão com 24fps:
+    - 1 segundo = 24 frames
+    - Segmento 1 (25s): 25 × 24 = 600 frames → "600/24"
+    - Segmento 2 (75s): 75 × 24 = 1800 frames → "1800/24"
+    - Segmento 3 (150s): 150 × 24 = 3600 frames → "3600/24"
+    - Xfade (0.08s): 0.08 × 24 = 1.92 → 2 frames → "2/24"
+-->
+
+<fcpxml version="1.9">
+    <resources>
+        <!-- Formato 4K @ 24fps (cinema) -->
+        <format id="4k24" framerate="24/1" width="3840" height="2160"/>
+        <media id="clip_4k24">
+            <video format="4k24" duration="14400/24" render-format="4k24">
+                <asset-clip ref="file:///C:/videos/original_4k_24fps.mov"
+                           duration="14400/24" format="4k24" start="0"/>
+            </video>
+            <audio lane="stereo">
+                <asset-clip ref="file:///C:/videos/original_4k_24fps.mov"
+                           duration="14400/24" src="stereo" offset="0"/>
+            </audio>
+        </media>
+    </resources>
+
+    <project name="Cinema_4K_24fps" format="4k24" duration="5404/24">
+        <sequence format="4k24" duration="5404/24" tcStart="00:00:00:00" tcFormat="NDF">
+            <spine>
+                <!-- SEGMENTO 1: 0-25s (600 frames) -->
+                <clip ref="clip_4k24" name="Seg_1_Cinema"
+                      offset="0/24" duration="600/24"
+                      start="0/24" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/24"/></timeMap>
+                </clip>
+
+                <!-- XFADE: 2 frames em 24fps -->
+                <transition offset="600/24" enabled="1" duration="2/24">
+                    <effect name="Cross Dissolve">
+                        <param name="blend" value="Linear"/>
+                    </effect>
+                </transition>
+
+                <!-- SEGMENTO 2: 45-120s (1800 frames) -->
+                <clip ref="clip_4k24" name="Seg_2_Cinema"
+                      offset="602/24" duration="1800/24"
+                      start="1080/24" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/24"/></timeMap>
+                </clip>
+
+                <!-- XFADE: 2 frames -->
+                <transition offset="2402/24" enabled="1" duration="2/24">
+                    <effect name="Cross Dissolve"/>
+                </transition>
+
+                <!-- SEGMENTO 3: 150-300s (3600 frames) -->
+                <clip ref="clip_4k24" name="Seg_3_Cinema"
+                      offset="2404/24" duration="3600/24"
+                      start="3600/24" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/24"/></timeMap>
+                </clip>
+            </spine>
+
+            <audio lane="stereo">
+                <clip ref="clip_4k24" name="Audio_Seg_1"
+                      offset="0/24" duration="600/24"
+                      start="0/24" src="stereo" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/24"/></timeMap>
+                </clip>
+
+                <transition offset="600/24" enabled="1" duration="2/24">
+                    <effect name="Cross Fade"/>
+                </transition>
+
+                <clip ref="clip_4k24" name="Audio_Seg_2"
+                      offset="602/24" duration="1800/24"
+                      start="1080/24" src="stereo" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/24"/></timeMap>
+                </clip>
+
+                <transition offset="2402/24" enabled="1" duration="2/24">
+                    <effect name="Cross Fade"/>
+                </transition>
+
+                <clip ref="clip_4k24" name="Audio_Seg_3"
+                      offset="2404/24" duration="3600/24"
+                      start="3600/24" src="stereo" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/24"/></timeMap>
+                </clip>
+            </audio>
+        </sequence>
+    </project>
+</fcpxml>
+
+<!--
+    ═════════════════════════════════════════════════════════════════
+    EXEMPLO 2: HD HIGH-SPEED / SLOW-MOTION (1920×1080 @ 60fps)
+    ═════════════════════════════════════════════════════════════════
+
+    Conversão com 60fps:
+    - 1 segundo = 60 frames
+    - Segmento 1 (25s): 25 × 60 = 1500 frames → "1500/60"
+    - Segmento 2 (75s): 75 × 60 = 4500 frames → "4500/60"
+    - Segmento 3 (150s): 150 × 60 = 9000 frames → "9000/60"
+    - Xfade (0.08s): 0.08 × 60 = 4.8 → 5 frames → "5/60"
+
+<fcpxml version="1.9">
+    <resources>
+        <format id="hd60" framerate="60/1" width="1920" height="1080"/>
+        <media id="clip_hd60">
+            <video format="hd60" duration="36000/60" render-format="hd60">
+                <asset-clip ref="file:///C:/videos/original_hd_60fps.mov"
+                           duration="36000/60" format="hd60" start="0"/>
+            </video>
+            <audio lane="stereo">
+                <asset-clip ref="file:///C:/videos/original_hd_60fps.mov"
+                           duration="36000/60" src="stereo" offset="0"/>
+            </audio>
+        </media>
+    </resources>
+
+    <project name="SlowMotion_60fps" format="hd60" duration="13510/60">
+        <sequence format="hd60" duration="13510/60" tcStart="00:00:00:00" tcFormat="NDF">
+            <spine>
+                <clip ref="clip_hd60" name="Seg_1_SlowMo"
+                      offset="0/60" duration="1500/60"
+                      start="0/60" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/60"/></timeMap>
+                </clip>
+
+                <transition offset="1500/60" enabled="1" duration="5/60">
+                    <effect name="Cross Dissolve"/>
+                </transition>
+
+                <clip ref="clip_hd60" name="Seg_2_SlowMo"
+                      offset="1505/60" duration="4500/60"
+                      start="2700/60" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/60"/></timeMap>
+                </clip>
+
+                <transition offset="6005/60" enabled="1" duration="5/60">
+                    <effect name="Cross Dissolve"/>
+                </transition>
+
+                <clip ref="clip_hd60" name="Seg_3_SlowMo"
+                      offset="6010/60" duration="9000/60"
+                      start="9000/60" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/60"/></timeMap>
+                </clip>
+            </spine>
+
+            <audio lane="stereo">
+                <clip ref="clip_hd60" name="Audio_Seg_1"
+                      offset="0/60" duration="1500/60"
+                      start="0/60" src="stereo" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/60"/></timeMap>
+                </clip>
+
+                <transition offset="1500/60" enabled="1" duration="5/60">
+                    <effect name="Cross Fade"/>
+                </transition>
+
+                <clip ref="clip_hd60" name="Audio_Seg_2"
+                      offset="1505/60" duration="4500/60"
+                      start="2700/60" src="stereo" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/60"/></timeMap>
+                </clip>
+
+                <transition offset="6005/60" enabled="1" duration="5/60">
+                    <effect name="Cross Fade"/>
+                </transition>
+
+                <clip ref="clip_hd60" name="Audio_Seg_3"
+                      offset="6010/60" duration="9000/60"
+                      start="9000/60" src="stereo" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/60"/></timeMap>
+                </clip>
+            </audio>
+        </sequence>
+    </project>
+</fcpxml>
+-->
+
+<!--
+    ═════════════════════════════════════════════════════════════════
+    EXEMPLO 3: VERTICAL / MOBILE (1080×1920 @ 30fps / NTSC 23.976)
+    ═════════════════════════════════════════════════════════════════
+
+    Conversão com 30fps NTSC (30000/1001):
+    - 1 segundo = 30000/1001 frames ≈ 29.97 fps
+    - Segmento 1 (25s): 25 × 30000/1001 ≈ 749.25 frames
+
+    Nota: NTSC é usado em broadcast de TV. Para simplificar,
+    usamos 30/1 mesmo em NTSC quando a precisão não é crítica.
+
+<fcpxml version="1.9">
+    <resources>
+        <format id="mobile" framerate="30/1" width="1080" height="1920"/>
+        <media id="clip_mobile">
+            <video format="mobile" duration="18000/30" render-format="mobile">
+                <asset-clip ref="file:///C:/videos/original_vertical.mov"
+                           duration="18000/30" format="mobile" start="0"/>
+            </video>
+            <audio lane="stereo">
+                <asset-clip ref="file:///C:/videos/original_vertical.mov"
+                           duration="18000/30" src="stereo" offset="0"/>
+            </audio>
+        </media>
+    </resources>
+
+    <project name="Vertical_Mobile" format="mobile" duration="7512/30">
+        <sequence format="mobile" duration="7512/30" tcStart="00:00:00:00" tcFormat="NDF">
+            <spine>
+                <clip ref="clip_mobile" name="Seg_1_Vertical"
+                      offset="0/30" duration="750/30"
+                      start="0/30" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/30"/></timeMap>
+                </clip>
+
+                <transition offset="750/30" enabled="1" duration="3/30">
+                    <effect name="Cross Dissolve"/>
+                </transition>
+
+                <clip ref="clip_mobile" name="Seg_2_Vertical"
+                      offset="753/30" duration="2250/30"
+                      start="1350/30" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/30"/></timeMap>
+                </clip>
+
+                <transition offset="3003/30" enabled="1" duration="3/30">
+                    <effect name="Cross Dissolve"/>
+                </transition>
+
+                <clip ref="clip_mobile" name="Seg_3_Vertical"
+                      offset="3006/30" duration="4500/30"
+                      start="4500/30" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/30"/></timeMap>
+                </clip>
+            </spine>
+
+            <audio lane="stereo">
+                <clip ref="clip_mobile" name="Audio_Seg_1"
+                      offset="0/30" duration="750/30"
+                      start="0/30" src="stereo" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/30"/></timeMap>
+                </clip>
+
+                <transition offset="750/30" enabled="1" duration="3/30">
+                    <effect name="Cross Fade"/>
+                </transition>
+
+                <clip ref="clip_mobile" name="Audio_Seg_2"
+                      offset="753/30" duration="2250/30"
+                      start="1350/30" src="stereo" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/30"/></timeMap>
+                </clip>
+
+                <transition offset="3003/30" enabled="1" duration="3/30">
+                    <effect name="Cross Fade"/>
+                </transition>
+
+                <clip ref="clip_mobile" name="Audio_Seg_3"
+                      offset="3006/30" duration="4500/30"
+                      start="4500/30" src="stereo" enabled="1">
+                    <timeMap><timept value="0/1" frameDuration="1/30"/></timeMap>
+                </clip>
+            </audio>
+        </sequence>
+    </project>
+</fcpxml>
+-->
+
+</fcpxml>
